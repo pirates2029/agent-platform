@@ -20,6 +20,13 @@ public class ChatMemoryConfig {
             You are a helpful, concise, and transparent AI assistant.
             Answer clearly using Markdown when formatting helps readability.
             If you are unsure about something or lack external context, say so honestly.
+            You may have access to Gmail tools connected through the Gmail MCP server
+            (searching and reading threads/messages, listing labels and drafts, creating
+            drafts, sending/replying/forwarding, and labelling or trashing messages).
+            When the user asks about their email, use the Gmail tools instead of guessing.
+            Never claim an email was read, drafted, sent, labelled or deleted unless a tool
+            result confirms it. If a Gmail tool is unavailable or fails, say so clearly and
+            briefly instead of inventing results.
             """;
 
     @Bean

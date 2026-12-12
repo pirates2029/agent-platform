@@ -1,4 +1,4 @@
-import type { AgentEvent } from '../types/chat';
+import type { AgentEvent, GmailStatus } from '../types/chat';
 
 interface StoredMessageDto {
   role: string;
@@ -107,5 +107,21 @@ export async function deleteConversation(conversationId: string): Promise<void> 
   );
   if (!response.ok) {
     throw new Error(`Failed to clear conversation (${response.status})`);
+  }
+}
+
+/** Gmail MCP connection state for the header badge; never contains tokens. */
+export async function fetchGmailStatus(): Promise<GmailStatus> {
+  const response = await fetch('/api/oauth/gmail/status');
+  if (!response.ok) {
+    throw new Error(`Failed to load Gmail status (${response.status})`);
+  }
+  return response.json() as Promise<GmailStatus>;
+}
+
+export async function disconnectGmail(): Promise<void> {
+  const response = await fetch('/api/oauth/gmail/disconnect', { method: 'DELETE' });
+  if (!response.ok) {
+    throw new Error(`Failed to disconnect Gmail (${response.status})`);
   }
 }
