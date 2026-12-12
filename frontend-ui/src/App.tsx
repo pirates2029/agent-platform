@@ -254,7 +254,7 @@ export default function App() {
   };
 
   return (
-    <div className="flex h-screen bg-slate-950 text-slate-100">
+    <div className="flex h-screen bg-[#FFFDF5] text-stone-900">
       <Sidebar
         conversations={conversations}
         activeId={activeId}
@@ -263,12 +263,12 @@ export default function App() {
         onDelete={handleDeleteConversation}
       />
 
-      <main className="flex flex-1 flex-col min-w-0">
-        <header className="flex h-14 items-center justify-between border-b border-slate-800 px-6">
+      <main className="flex flex-1 flex-col min-w-0 bg-[#FFFDF5]">
+        <header className="flex h-14 items-center justify-between border-b border-yellow-200 bg-yellow-50/80 px-6">
           <div className="flex items-center gap-3 min-w-0">
-            <h2 className="truncate text-sm font-medium text-slate-200">
+            <h2 className="truncate text-sm font-medium text-stone-800">
               Conversation{' '}
-              <span className="font-mono text-xs text-slate-500">
+              <span className="font-mono text-xs text-amber-700/70">
                 {activeId.slice(0, 8)}
               </span>
             </h2>
@@ -279,17 +279,17 @@ export default function App() {
         <div className="flex-1 overflow-y-auto px-6 py-6">
           <div className="mx-auto max-w-3xl space-y-5">
             {isLoadingHistory && messages.length === 0 ? (
-              <p className="text-center text-sm text-slate-500">
+              <p className="text-center text-sm text-amber-800/70">
                 Loading conversation memory...
               </p>
             ) : messages.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-slate-800 p-8 text-center">
-                <h3 className="text-base font-medium text-slate-200">
+              <div className="rounded-2xl border border-dashed border-yellow-300 bg-yellow-50/90 p-8 text-center">
+                <h3 className="text-base font-semibold text-stone-900">
                   Phase 1 Core Streaming Chat
                 </h3>
-                <p className="mt-2 text-sm text-slate-400">
+                <p className="mt-2 text-sm text-stone-600">
                   Messages stream via Spring WebFlux SSE and persist in PostgreSQL
-                  via Spring AI <code className="text-indigo-300">ChatMemory</code>.
+                  via Spring AI <code className="rounded bg-yellow-200/80 px-1.5 py-0.5 font-medium text-amber-900">ChatMemory</code>.
                 </p>
               </div>
             ) : (
@@ -299,7 +299,7 @@ export default function App() {
           </div>
         </div>
 
-        <footer className="border-t border-slate-800 p-4">
+        <footer className="border-t border-yellow-200 bg-yellow-50/80 p-4">
           <div className="mx-auto flex max-w-3xl items-end gap-3">
             <textarea
               rows={1}
@@ -312,13 +312,13 @@ export default function App() {
                 }
               }}
               placeholder="Ask anything... (Enter to send, Shift+Enter for new line)"
-              className="max-h-40 min-h-[44px] flex-1 resize-none rounded-xl border border-slate-800 bg-slate-900 px-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
+              className="max-h-40 min-h-[44px] flex-1 resize-none rounded-xl border border-yellow-300 bg-white px-4 py-2.5 text-sm text-stone-900 placeholder-stone-400 shadow-sm focus:border-amber-400 focus:outline-none focus:ring-2 focus:ring-yellow-300/60"
             />
             {isStreaming ? (
               <button
                 type="button"
                 onClick={handleStop}
-                className="flex h-11 items-center gap-2 rounded-xl bg-rose-600 px-4 text-sm font-medium text-white transition hover:bg-rose-500"
+                className="flex h-11 items-center gap-2 rounded-xl bg-rose-500 px-4 text-sm font-medium text-white shadow-sm transition hover:bg-rose-600"
               >
                 <Square className="h-4 w-4" />
                 Stop
@@ -328,7 +328,7 @@ export default function App() {
                 type="button"
                 onClick={() => void handleSend()}
                 disabled={!input.trim()}
-                className="flex h-11 items-center gap-2 rounded-xl bg-indigo-600 px-4 text-sm font-medium text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-40"
+                className="flex h-11 items-center gap-2 rounded-xl bg-yellow-400 px-4 text-sm font-semibold text-stone-950 shadow-sm transition hover:bg-yellow-300 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <Send className="h-4 w-4" />
                 Send

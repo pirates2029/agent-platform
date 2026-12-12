@@ -17,23 +17,23 @@ export function Sidebar({
   onDelete,
 }: SidebarProps) {
   return (
-    <aside className="flex w-72 shrink-0 flex-col border-r border-slate-800 bg-slate-900/70">
-      <div className="border-b border-slate-800 p-4">
+    <aside className="flex w-72 shrink-0 flex-col border-r border-yellow-200 bg-yellow-100/60">
+      <div className="border-b border-yellow-200 p-4">
         <div className="mb-3 flex items-center justify-between">
           <div>
-            <h1 className="text-sm font-semibold tracking-wide text-slate-100">
+            <h1 className="text-sm font-semibold tracking-wide text-stone-900">
               Agent Platform
             </h1>
-            <p className="text-xs text-slate-400">Phase 1 · SSE + ChatMemory</p>
+            <p className="text-xs text-amber-800/75">Phase 1 · SSE + ChatMemory</p>
           </div>
-          <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-300">
+          <span className="rounded-full border border-lime-300 bg-lime-100 px-2 py-0.5 text-[11px] font-medium text-lime-800">
             v0.1
           </span>
         </div>
         <button
           type="button"
           onClick={onNewChat}
-          className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-indigo-500"
+          className="flex w-full items-center justify-center gap-2 rounded-lg bg-yellow-400 px-3 py-2 text-sm font-semibold text-stone-950 shadow-sm transition hover:bg-yellow-300"
         >
           <Plus className="h-4 w-4" />
           New Chat
@@ -48,13 +48,17 @@ export function Sidebar({
               key={conv.id}
               className={`group flex items-center justify-between rounded-lg px-3 py-2 text-sm transition cursor-pointer ${
                 isActive
-                  ? 'bg-slate-800 text-white'
-                  : 'text-slate-400 hover:bg-slate-800/50 hover:text-slate-200'
+                  ? 'bg-white text-stone-900 font-medium shadow-sm ring-1 ring-yellow-300'
+                  : 'text-stone-700 hover:bg-yellow-200/60 hover:text-stone-950'
               }`}
               onClick={() => onSelect(conv.id)}
             >
               <div className="flex min-w-0 items-center gap-2">
-                <MessageSquare className="h-4 w-4 shrink-0 text-slate-500" />
+                <MessageSquare
+                  className={`h-4 w-4 shrink-0 ${
+                    isActive ? 'text-amber-500' : 'text-amber-700/50'
+                  }`}
+                />
                 <span className="truncate">{conv.title}</span>
               </div>
               <button
@@ -64,7 +68,7 @@ export function Sidebar({
                   e.stopPropagation();
                   onDelete(conv.id);
                 }}
-                className="rounded p-1 text-slate-500 opacity-0 transition hover:bg-slate-700 hover:text-rose-400 group-hover:opacity-100"
+                className="rounded p-1 text-stone-400 opacity-0 transition hover:bg-rose-100 hover:text-rose-600 group-hover:opacity-100"
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
