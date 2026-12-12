@@ -59,6 +59,12 @@
             <artifactId>spring-ai-starter-model-google-genai</artifactId>
         </dependency>
 
+        <!-- MCP Client (WebFlux Streamable HTTP / SSE) -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-starter-mcp-client-webflux</artifactId>
+        </dependency>
+
         <!-- Persistent Session Memory backed by JDBC (PostgreSQL / H2) -->
         <dependency>
             <groupId>org.springframework.ai</groupId>

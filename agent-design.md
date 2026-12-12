@@ -82,7 +82,7 @@ Instead of hardcoding Gmail SDK and JavaMail/IMAP logic inside the chatbot backe
 * **Provider Setup:**
   * **Gmail MCP Server:** Uses Google OAuth2 (`XOAUTH2` / Gmail API). Runs as a local `stdio` subprocess or remote `streamable-http` service.
   * **Yahoo Mail MCP Server:** Connects to `imap.mail.yahoo.com:993` (SSL) using OAuth2 or a Yahoo App Password (via an IMAP MCP server or a custom Spring AI `@McpTool` server built with Jakarta Mail).
-* **Spring AI MCP Client Configuration (`application.yml`):**
+* **Spring AI MCP Client Configuration (`application.properties`):**
   ```yaml
   spring:
     ai:

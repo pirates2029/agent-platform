@@ -1,0 +1,347 @@
+{
+ "create_draft": {
+  "$defs": {
+   "Attachment": {
+    "description": "Represents an attachment to be included in an email.",
+    "properties": {
+     "content": {
+      "description": "Required. The base64-encoded content of the attachment.",
+      "format": "byte",
+      "type": "string"
+     },
+     "filename": {
+      "description": "Optional. The name of the file to be attached, e.g. \"invoice.pdf\". Email clients show this name to recipients for both regular and inline attachments. If not provided, the attachment may be received with no name.",
+      "type": "string"
+     },
+     "id": {
+      "description": "Output only. When present, contains the ID of an external attachment.",
+      "readOnly": true,
+      "type": "string"
+     },
+     "inline": {
+      "description": "Optional. If `true`, this attachment is handled as inline. An inline attachment is content, such as an image, that is displayed within the body of an HTML email instead of being listed as a separate file for download. To display an inline attachment, add an `img` element to `htmlBody` whose `src` is `cid:attN`, where N is the attachment's zero-based position in `attachments`, counting all attachments. For example, if `attachments` contains a PDF followed by an inline PNG, set `src=\"cid:att1\"` on the PNG's `img` element. Don't reference inline attachments by `filename`. Other images in `htmlBody` are removed. If `false` or absent, defaults to `false`, and it's treated as a regular attachment.",
+      "type": "boolean"
+     },
+     "mimeType": {
+      "description": "Optional. The field representing a content or media type must use IANA MIME type, https://www.iana.org/assignments/media-types/media-types.xhtml. If not provided, defaults to \"application/octet-stream\".",
+      "type": "string"
+     }
+    },
+    "required": [
+     "content"
+    ],
+    "type": "object"
+   }
+  },
+  "description": "Request message for CreateDraft RPC.",
+  "properties": {
+   "attachments": {
+    "description": "Optional. The attachments to include in the email. The combined size of attachments in the message cannot exceed 25MB. If you need to send files larger than 25MB, upload the file to Drive first and then insert the Drive link into `body` or `htmlBody`.",
+    "items": {
+     "$ref": "#/$defs/Attachment"
+    },
+    "type": "array"
+   },
+   "bcc": {
+    "description": "Optional. The blind carbon copy recipients of the email draft. Each string MUST be a valid plain email address (e.g., \"user@example.com\").",
+    "items": {
+     "type": "string"
+    },
+    "type": "array"
+   },
+   "body": {
+    "description": "Optional. The plain text body content of the email draft. Do NOT format this field with Markdown (such as headers `#`, bold `**`, bullet points `*`, or tables `|`). If formatted rich text is desired, use `htmlBody` instead. If `htmlBody` is also provided, this field is treated as the plain-text alternative.",
+    "type": "string"
+   },
+   "cc": {
+    "description": "Optional. The carbon copy recipients of the email draft. Each string MUST be a valid plain email address (e.g., \"user@example.com\").",
+    "items": {
+     "type": "string"
+    },
+    "type": "array"
+   },
+   "htmlBody": {
+    "description": "Optional. The HTML content of the email draft. If provided, this will be used as the rich-text version of the email. Use this field (with valid HTML tags such as `p`, `b`, `ul`, `li`, `h1`) whenever rich text formatting is needed. When providing body content, pass only one of `body` or `htmlBody` (if both are provided, `body` is used as the plain-text alternative). To display an inline image, use an `img` element with `src=\"cid:attN\"` where N is the zero-based index in `attachments` of an entry with `inline` set to `true` (don't reference inline attachments by `filename`); other `img` elements are removed.",
+    "type": "string"
+   },
+   "includeSignature": {
+    "description": "Optional. Whether to append the user's configured Gmail web signature to the draft. Defaults to false.",
+    "type": "boolean"
+   },
+   "replyToMessageId": {
+    "description": "Optional. The ID of the message to reply to. If provided, this will be used as the reply-to message ID for the email draft, and the `body` and `htmlBody` will be appended to the original message body.",
+    "type": "string"
+   },
+   "subject": {
+    "description": "Optional. The subject line of the email. Defaults to empty if not provided.",
+    "type": "string"
+   },
+   "to": {
+    "description": "Optional. The primary recipients of the email draft. Each string MUST be a valid plain email address (e.g., \"user@example.com\").",
+    "items": {
+     "type": "string"
+    },
+    "type": "array"
+   }
+  },
+  "type": "object"
+ },
+ "send_message": {
+  "$defs": {
+   "Attachment": {
+    "description": "Represents an attachment to be included in an email.",
+    "properties": {
+     "content": {
+      "description": "Required. The base64-encoded content of the attachment.",
+      "format": "byte",
+      "type": "string"
+     },
+     "filename": {
+      "description": "Optional. The name of the file to be attached, e.g. \"invoice.pdf\". Email clients show this name to recipients for both regular and inline attachments. If not provided, the attachment may be received with no name.",
+      "type": "string"
+     },
+     "id": {
+      "description": "Output only. When present, contains the ID of an external attachment.",
+      "readOnly": true,
+      "type": "string"
+     },
+     "inline": {
+      "description": "Optional. If `true`, this attachment is handled as inline. An inline attachment is content, such as an image, that is displayed within the body of an HTML email instead of being listed as a separate file for download. To display an inline attachment, add an `img` element to `htmlBody` whose `src` is `cid:attN`, where N is the attachment's zero-based position in `attachments`, counting all attachments. For example, if `attachments` contains a PDF followed by an inline PNG, set `src=\"cid:att1\"` on the PNG's `img` element. Don't reference inline attachments by `filename`. Other images in `htmlBody` are removed. If `false` or absent, defaults to `false`, and it's treated as a regular attachment.",
+      "type": "boolean"
+     },
+     "mimeType": {
+      "description": "Optional. The field representing a content or media type must use IANA MIME type, https://www.iana.org/assignments/media-types/media-types.xhtml. If not provided, defaults to \"application/octet-stream\".",
+      "type": "string"
+     }
+    },
+    "required": [
+     "content"
+    ],
+    "type": "object"
+   }
+  },
+  "description": "Request message for Send RPC.",
+  "properties": {
+   "attachments": {
+    "description": "Optional. The attachments to include in the email. The combined size of attachments in the message cannot exceed 25MB. If you need to send files larger than 25MB, upload the file to Drive first and then insert the Drive link into `body` or `htmlBody`.",
+    "items": {
+     "$ref": "#/$defs/Attachment"
+    },
+    "type": "array"
+   },
+   "bcc": {
+    "description": "Optional. The blind carbon copy recipients of the email. Each string MUST be a valid plain email address (e.g., \"user@example.com\").",
+    "items": {
+     "type": "string"
+    },
+    "type": "array"
+   },
+   "body": {
+    "description": "Optional. The plain text body content of the email. Do NOT format this field with Markdown (such as headers `#`, bold `**`, bullet points `*`, or tables `|`). If formatted rich text is desired, use `htmlBody` instead. If `htmlBody` is also provided, this field is treated as the plain-text alternative.",
+    "type": "string"
+   },
+   "cc": {
+    "description": "Optional. The carbon copy recipients of the email. Each string MUST be a valid plain email address (e.g., \"user@example.com\").",
+    "items": {
+     "type": "string"
+    },
+    "type": "array"
+   },
+   "draftId": {
+    "description": "Optional. The unique identifier of an existing draft to send. If provided, the other fields (`to`, `cc`, `bcc`, `subject`, `body`, `htmlBody`, `attachments`, `replyToMessageId`, `replyThreadId`, `includeSignature`) are ignored, and the specified draft is sent as is.",
+    "type": "string"
+   },
+   "htmlBody": {
+    "description": "Optional. The HTML content of the email. If provided, this will be used as the rich-text version of the email. Use this field (with valid HTML tags such as `p`, `b`, `ul`, `li`, `h1`) whenever rich text formatting is needed. When providing body content, pass only one of `body` or `htmlBody` (if both are provided, `body` is sent as the plain-text alternative). To display an inline image, use an `img` element with `src=\"cid:attN\"` where N is the zero-based index in `attachments` of an entry with `inline` set to `true` (don't reference inline attachments by `filename`); other `img` elements are removed.",
+    "type": "string"
+   },
+   "includeSignature": {
+    "description": "Optional. Whether to append the user's configured Gmail web signature to the email. Ignored if `draftId` is provided. Defaults to false.",
+    "type": "boolean"
+   },
+   "replyThreadId": {
+    "description": "Optional. The unique identifier of the thread to send this message in. If provided, the sent message will be threaded under the specified thread. Compatible with all scopes including send-only (gmail.send).",
+    "type": "string"
+   },
+   "replyToMessageId": {
+    "description": "Optional. The unique identifier of the message to reply to. If provided, this message will be threaded in reply to the specified message. Note: Resolving a message by ID requires read permissions (e.g., 'gmail.modify' or 'gmail.compose'). If the caller only has send-only permissions ('gmail.send'), use `replyThreadId` instead.",
+    "type": "string"
+   },
+   "subject": {
+    "description": "Optional. The subject line of the email.",
+    "type": "string"
+   },
+   "to": {
+    "description": "Optional. The primary recipients of the email. When `draftId` is not provided, at least one recipient across `to`, `cc`, or `bcc` is required. Each string MUST be a valid plain email address (e.g., \"user@example.com\").",
+    "items": {
+     "type": "string"
+    },
+    "type": "array"
+   }
+  },
+  "type": "object"
+ },
+ "search_threads": {
+  "description": "Request message for SearchThreads RPC.",
+  "properties": {
+   "includeTrash": {
+    "description": "Optional. Include threads from TRASH in the results. Defaults to false.",
+    "type": "boolean"
+   },
+   "pageSize": {
+    "description": "Optional. The maximum number of threads to return. If unspecified, defaults to 20. The maximum allowed value is 50.",
+    "format": "int32",
+    "type": "integer"
+   },
+   "pageToken": {
+    "description": "Optional. Page token to retrieve a specific page of results in the list. Leave empty to fetch the first page. This is primarily used for pagination to continue fetching results from where the previous `search_threads` call left off, especially when the number of threads matching the query exceeds the `pageSize` limit.",
+    "type": "string"
+   },
+   "query": {
+    "description": "Optional. A query string to filter the threads. Natural language queries must be pre-converted into Gmail syntax queries to use this tool. If omitted, all threads (excluding spam and trash by default) are listed. Supported Operators by Category: Sender & Recipient: - `from:EMAIL` - Sent from a specific person. - `to:EMAIL` - Sent to a specific person. - `cc:EMAIL` - Specific people in Cc. - `bcc:EMAIL` - Specific people in Bcc. - `deliveredto:EMAIL` - Delivered to a specific address. - `list:EMAIL` - From a specific mailing list. Time & Date: - `after:YYYY/MM/DD` / `newer:YYYY/MM/DD` - Received after a date (evaluates against midnight 00:00:00 of that day, inclusive). - `before:YYYY/MM/DD` / `older:YYYY/MM/DD` - Received before a date (evaluates against midnight 00:00:00 of that day, exclusive; excludes that day). To search through a specific day D (or for a single day D), set `before:` to the day after (for example, `after:2026/02/01 before:2026/02/02` for Feb 1, or `after:2026/02/01 before:2026/02/06` for Feb 1-5). - `older_than:DURATION` - Older than a duration (for example, `1y`, `2d`). - `newer_than:DURATION` - Newer than a duration. Content: - `subject:WORDS` - Words in the subject line. - `has:TYPE` - Has specific content types (attachment, drive, youtube, document). - `filename:NAME` - Attachment with a specific name or type. - `\"PHRASE\"` - Search for an exact word or phrase. (for example, `\"holiday\"`, `\"holiday vacation\"`). Note: Double quotes enforce strict contiguous phrase matching. For topic, discussion, or keyword queries, prefer unquoted keywords (e.g. `partner advertising` instead of `\"partner advertising\"`). - `+WORD` - Match a word exactly. (for example, `+holiday`, `+unicorn`) - `rfc822msgid:ID` - Specific message ID header. - `AROUND N` - Find words near each other (for example, `holiday AROUND 10 vacation`). Labels & Categories: - `label:NAME` - Under a specific label, matched by its display name (the `name` from `list_labels`), for example `label:wins`. Label IDs such as `Label_123` match nothing. Quote a name that contains spaces (`label:\"Board Prep\"`) or replace its spaces and `/` with `-` (`label:board-prep`). - `category:NAME` - In a category (primary, social, promotions, updates, forums, reservations, purchases). - `in:LABEL` - Search in specific labels (archive, snoozed, trash, sent, inbox). For example, `in:trash`, `in:inbox`. Note: Archived and sent messages are included by default; use `-in:archive` and `-in:sent` to exclude them. Drafts are always excluded. Use `in:inbox` to restrict search to the inbox only. - `has:userlabels` - Has any user labels. - `has:nouserlabels` - Does not have any user labels. - `has:*-star` - Specific star colors (if enabled, for example, `has:yellow-star`). - `in:sent` - Search in sent messages. - `in:anywhere` - Search across all folders, including Trash. Emails that are spam, confidential, encrypted, or suspicious are still filtered out for security. They are usually removed before the search runs and are then not counted in `omittedContent`, so a missing `omittedContent` does not mean that nothing was filtered. Status: - `is:STATUS` - Search by status (important, starred, unread, read, muted). Size: - `size:BYTES` - Specific size in bytes. - `larger:SIZE` / `smaller:SIZE` - Larger or smaller than a size (for example, `10M` for 10 MB). Logic & Grouping: - `AND` - Match all criteria (default behavior). - `OR` or `{ }` - Match one or more criteria (for example, `from:amy OR from:david`, `{from:amy from:david}`). - `-` (minus) - Exclude criteria (for example, `-movie`). - `( )` - Group multiple search terms (for example, `subject:(dinner film)`). Examples: - `subject:Project Update` - `from:user@example.com` - `to:user2@example.com AND newer_than:7d` - `project proposal has:attachment` - `is:unread -in:sent` A space or a dash (`-`) separates numbers, while a dot (`.`) is treated as a decimal. For example, `01.2047-100` is considered two numbers: `01.2047` and `100`. To search for hyphenated or dotted identifiers (such as order numbers, tracking IDs, or invoice codes like `INV-12345`), enclose them in double quotes (e.g., `\"INV-12345\"` or `\"01.2047-100\"`) so the dash is not interpreted as a negation operator and exact phrase matching is preserved. To prevent overly strict queries, favor concise, keyword-based queries over long subject strings or full sentences. Avoid copying overly detailed subjects from the user prompt verbatim, as this often leads to search misses. Instead, extract the most unique keywords (e.g., `subject:amazon \"delivery\" OR \"order\"` instead of `\"amazon order\"`). Use boolean operators to broaden your search coverage. Use OR to search for synonyms or multiple potential senders, and use ( ) for grouping criteria. Note that whitespace between terms acts as an implicit AND.",
+    "type": "string"
+   },
+   "view": {
+    "description": "Optional. Controls the fields populated for threads in the thread list. Defaults to `THREAD_VIEW_MINIMAL`. `THREAD_VIEW_MINIMAL` returns `id`, `snippet`, `subject`, `sender`, `toRecipients`, `ccRecipients`, `bccRecipients`, `addressDisplayNames`, `date`, `labelIds`, `viewUrl` (if applicable). `THREAD_VIEW_METADATA_ONLY` returns `id`, `sender`, `toRecipients`, `ccRecipients`, `bccRecipients`, `addressDisplayNames`, `date`, `labelIds`, `viewUrl` (if applicable). `THREAD_VIEW_IDS_ONLY` returns only `id` on each `Thread` without fetching per-thread message metadata. `THREAD_VIEW_SUMMARY` returns `THREAD_VIEW_MINIMAL` fields with only the most recent message per thread (`messages` has at most 1 entry), plus `messageCount` and `viewUrl` on the thread.",
+    "enum": [
+     "THREAD_VIEW_UNSPECIFIED",
+     "THREAD_VIEW_METADATA_ONLY",
+     "THREAD_VIEW_MINIMAL",
+     "THREAD_VIEW_IDS_ONLY",
+     "THREAD_VIEW_SUMMARY"
+    ],
+    "type": "string",
+    "x-google-enum-descriptions": [
+     "Maps to THREAD_VIEW_MINIMAL for backward compatibility.",
+     "Returns `id`, `sender`, `toRecipients`, `ccRecipients`, `bccRecipients`, `addressDisplayNames`, `date`, `labelIds`, `viewUrl` (if applicable).",
+     "Returns `id`, `snippet`, `subject`, `sender`, `toRecipients`, `ccRecipients`, `bccRecipients`, `addressDisplayNames`, `date`, `labelIds`, `viewUrl` (if applicable).",
+     "Returns only `id` on each `Thread` without fetching per-thread message metadata. Useful when collecting thread IDs for batch operations or counting matching threads across pages; counts can include threads that other views omit.",
+     "Returns `THREAD_VIEW_MINIMAL` fields with only the most recent message per thread (`messages` has at most 1 entry), plus `messageCount` and `viewUrl` (if applicable) on the thread."
+    ]
+   }
+  },
+  "type": "object"
+ },
+ "update_label": {
+  "$defs": {
+   "LabelColor": {
+    "description": "Deprecated: Do not use. Use `LabelColorPreset` instead. The color of the label.",
+    "properties": {
+     "backgroundColor": {
+      "deprecated": true,
+      "description": "Deprecated: Do not use. Use `LabelColorPreset` instead. The background color of the label, specified as either a 6-digit hex string (e.g., `#000000`) or a supported color name.",
+      "type": "string"
+     },
+     "textColor": {
+      "deprecated": true,
+      "description": "Deprecated: Do not use. Use `LabelColorPreset` instead. The text color of the label, specified as either a 6-digit hex string (e.g., `#ffffff`) or a supported color name.",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  "description": "Request message for UpdateLabel RPC.",
+  "properties": {
+   "color": {
+    "$ref": "#/$defs/LabelColor",
+    "deprecated": true,
+    "description": "Deprecated: Do not use. Use `colorPreset` instead. Legacy field for raw text and background color hex strings."
+   },
+   "colorPreset": {
+    "description": "Optional. The new color preset tile to assign to the label. Select from predefined contrast-safe color options (e.g., LABEL_COLOR_PRESET_RED, LABEL_COLOR_PRESET_BLUE, LABEL_COLOR_PRESET_BLACK, LABEL_COLOR_PRESET_GREEN). If omitted, existing label color is preserved.",
+    "enum": [
+     "LABEL_COLOR_PRESET_UNSPECIFIED",
+     "LABEL_COLOR_PRESET_BLACK",
+     "LABEL_COLOR_PRESET_DARK_GRAY",
+     "LABEL_COLOR_PRESET_GRAY",
+     "LABEL_COLOR_PRESET_LIGHT_GRAY",
+     "LABEL_COLOR_PRESET_WHITE",
+     "LABEL_COLOR_PRESET_RED",
+     "LABEL_COLOR_PRESET_ORANGE",
+     "LABEL_COLOR_PRESET_YELLOW",
+     "LABEL_COLOR_PRESET_GREEN",
+     "LABEL_COLOR_PRESET_MINT",
+     "LABEL_COLOR_PRESET_TEAL",
+     "LABEL_COLOR_PRESET_BLUE",
+     "LABEL_COLOR_PRESET_PURPLE",
+     "LABEL_COLOR_PRESET_PINK",
+     "LABEL_COLOR_PRESET_DARK_RED",
+     "LABEL_COLOR_PRESET_DARK_ORANGE",
+     "LABEL_COLOR_PRESET_DARK_GREEN",
+     "LABEL_COLOR_PRESET_DARK_BLUE",
+     "LABEL_COLOR_PRESET_DARK_PURPLE",
+     "LABEL_COLOR_PRESET_DARK_PINK",
+     "LABEL_COLOR_PRESET_BROWN"
+    ],
+    "type": "string",
+    "x-google-enum-descriptions": [
+     "Default unspecified label color preset.",
+     "Black label color tile (#000000 background with #ffffff text).",
+     "Dark Gray label color tile (#434343 background with #ffffff text).",
+     "Gray label color tile (#666666 background with #ffffff text).",
+     "Light Gray label color tile (#cccccc background with #000000 text).",
+     "White label color tile (#ffffff background with #000000 text).",
+     "Red label color tile (#fb4c2f background with #ffffff text).",
+     "Orange label color tile (#ffad47 background with #000000 text).",
+     "Yellow label color tile (#fad165 background with #000000 text).",
+     "Green label color tile (#16a765 background with #ffffff text).",
+     "Mint label color tile (#43d692 background with #000000 text).",
+     "Teal label color tile (#2da2bb background with #ffffff text).",
+     "Blue label color tile (#4a86e8 background with #ffffff text).",
+     "Purple label color tile (#a479e2 background with #ffffff text).",
+     "Pink label color tile (#f691b2 background with #000000 text).",
+     "Dark Red label color tile (#822111 background with #ffffff text).",
+     "Dark Orange label color tile (#a46a21 background with #ffffff text).",
+     "Dark Green label color tile (#076239 background with #ffffff text).",
+     "Dark Blue label color tile (#1c4587 background with #ffffff text).",
+     "Dark Purple label color tile (#41236d background with #ffffff text).",
+     "Dark Pink label color tile (#83334c background with #ffffff text).",
+     "Brown label color tile (#7a4706 background with #ffffff text)."
+    ]
+   },
+   "displayName": {
+    "description": "Optional. The human-readable display name of the label.",
+    "type": "string"
+   },
+   "labelId": {
+    "description": "Required. The unique identifier of the label to modify. Use the `list_labels` tool to get the corresponding label id to a display name for user-defined labels.",
+    "type": "string"
+   },
+   "labelListVisibility": {
+    "description": "Optional. The new visibility of the label in the label list in the Gmail web interface.",
+    "enum": [
+     "LABEL_LIST_VISIBILITY_UNSPECIFIED",
+     "LABEL_SHOW",
+     "LABEL_SHOW_IF_UNREAD",
+     "LABEL_HIDE"
+    ],
+    "type": "string",
+    "x-google-enum-descriptions": [
+     "Unspecified label list visibility.",
+     "Show the label in the label list.",
+     "Show the label if there are any unread messages with that label.",
+     "Do not show the label in the label list."
+    ]
+   },
+   "messageListVisibility": {
+    "description": "Optional. The new visibility of messages with this label in the message list in the Gmail web interface.",
+    "enum": [
+     "MESSAGE_LIST_VISIBILITY_UNSPECIFIED",
+     "SHOW",
+     "HIDE"
+    ],
+    "type": "string",
+    "x-google-enum-descriptions": [
+     "Unspecified message list visibility.",
+     "Show the label in the message list.",
+     "Do not show the label in the message list."
+    ]
+   }
+  },
+  "required": [
+   "labelId"
+  ],
+  "type": "object"
+ }
+}
