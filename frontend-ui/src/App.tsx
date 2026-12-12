@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { Send, Square } from 'lucide-react';
+import { CheckCircle2, Loader2, Mail, Send, Square, Trash2, XCircle } from 'lucide-react';
 import {
   deleteConversation,
+  disconnectGmail,
   fetchConversationMessages,
+  fetchGmailStatus,
   streamChat,
 } from './api/chatClient';
 import { MessageBubble } from './components/MessageBubble';
@@ -11,10 +13,37 @@ import { StatusPill } from './components/StatusPill';
 import type {
   ChatMessage,
   ConversationMeta,
+  GmailStatus,
   StepStatusState,
+  ToolActivity,
 } from './types/chat';
 
 const STORAGE_KEY = 'agent_platform_conversations_v1';
+
+const TOOL_LABELS: Record<string, string> = {
+  search_threads: 'Searching Gmail',
+  search_messages: 'Searching Gmail',
+  get_thread: 'Reading email thread',
+  get_message: 'Reading email',
+  list_labels: 'Listing Gmail labels',
+  create_label: 'Creating Gmail label',
+  list_drafts: 'Listing drafts',
+  get_draft: 'Reading draft',
+  create_draft: 'Creating draft',
+  update_draft: 'Updating draft',
+  send_message: 'Sending email',
+  reply: 'Replying to email',
+  forward: 'Forwarding email',
+};
+
+function friendlyToolLabel(toolName: string): string {
+  const bare = toolName.replace(/^gmail_/, '');
+  const known = TOOL_LABELS[bare];
+  if (known) return known;
+  return bare
+    .replace(/_/g, ' ')
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
 
 function createConversationMeta(): ConversationMeta {
   return {
@@ -49,6 +78,8 @@ export default function App() {
   const [isStreaming, setIsStreaming] = useState(false);
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
   const [stepStatus, setStepStatus] = useState<StepStatusState | null>(null);
+  const [toolActivity, setToolActivity] = useState<ToolActivity[]>([]);
+  const [gmailStatus, setGmailStatus] = useState<GmailStatus | null>(null);
 
   const abortControllerRef = useRef<AbortController | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
@@ -59,12 +90,34 @@ export default function App() {
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
+  }, [messages, toolActivity]);
+
+  // Gmail connection state for the header badge. The OAuth callback redirects
+  // back with ?gmail=connected; refresh the badge and strip the query param.
+  useEffect(() => {
+    fetchGmailStatus()
+      .then(setGmailStatus)
+      .catch(() => setGmailStatus(null));
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('gmail') === 'connected') {
+      params.delete('gmail');
+      const query = params.toString();
+      window.history.replaceState(null, '', query ? `?${query}` : window.location.pathname);
+    }
+  }, []);
+
+  const handleDisconnectGmail = async () => {
+    await disconnectGmail().catch(() => undefined);
+    fetchGmailStatus()
+      .then(setGmailStatus)
+      .catch(() => setGmailStatus(null));
+  };
 
   useEffect(() => {
     let cancelled = false;
     setIsLoadingHistory(true);
     setStepStatus(null);
+    setToolActivity([]);
 
     fetchConversationMessages(activeId)
       .then((stored) => {
@@ -104,6 +157,7 @@ export default function App() {
     setActiveId(created.id);
     setMessages([]);
     setStepStatus(null);
+    setToolActivity([]);
   };
 
   const handleSelectConversation = (id: string) => {
@@ -159,6 +213,7 @@ export default function App() {
     setInput('');
     setMessages((prev) => [...prev, userMsg, assistantMsg]);
     setIsStreaming(true);
+    setToolActivity([]);
     setStepStatus({ label: 'Connecting...', status: 'RUNNING' });
 
     setConversations((prev) =>
@@ -189,6 +244,35 @@ export default function App() {
             const status =
               (event.metadata?.status as StepStatusState['status']) ?? 'RUNNING';
             setStepStatus({ label: event.content, status });
+          } else if (event.type === 'TOOL_CALL') {
+            const toolName = (event.metadata?.toolName as string) ?? event.content;
+            setToolActivity((prev) => [
+              ...prev,
+              { id: crypto.randomUUID(), name: toolName, status: 'RUNNING', detail: event.content },
+            ]);
+            setStepStatus({ label: friendlyToolLabel(toolName), status: 'RUNNING' });
+          } else if (event.type === 'TOOL_RESULT') {
+            const toolName = (event.metadata?.toolName as string) ?? event.content;
+            const resultStatus =
+              event.metadata?.status === 'FAILED' ? 'FAILED' : 'SUCCESS';
+            setToolActivity((prev) => {
+              let idx = -1;
+              for (let i = prev.length - 1; i >= 0; i--) {
+                if (prev[i].name === toolName && prev[i].status === 'RUNNING') {
+                  idx = i;
+                  break;
+                }
+              }
+              if (idx === -1) {
+                return [
+                  ...prev,
+                  { id: crypto.randomUUID(), name: toolName, status: resultStatus, detail: event.content },
+                ];
+              }
+              return prev.map((t, i) =>
+                i === idx ? { ...t, status: resultStatus, detail: event.content } : t
+              );
+            });
           } else if (event.type === 'TOKEN') {
             setMessages((prev) =>
               prev.map((m) =>
@@ -273,7 +357,31 @@ export default function App() {
               </span>
             </h2>
           </div>
-          <StatusPill stepStatus={stepStatus} />
+          <div className="flex items-center gap-3">
+            {gmailStatus?.connected ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-lime-300 bg-lime-100 px-3 py-1 text-xs font-medium text-lime-800">
+                <Mail className="h-3.5 w-3.5" />
+                Gmail connected
+                <button
+                  type="button"
+                  onClick={() => void handleDisconnectGmail()}
+                  title="Disconnect Gmail"
+                  className="ml-1 rounded-full p-0.5 text-lime-700 transition hover:bg-lime-200 hover:text-lime-900"
+                >
+                  <Trash2 className="h-3 w-3" />
+                </button>
+              </span>
+            ) : (
+              <a
+                href="/api/oauth/gmail/authorize"
+                className="inline-flex items-center gap-1.5 rounded-full border border-yellow-300 bg-white px-3 py-1 text-xs font-medium text-stone-700 shadow-sm transition hover:bg-yellow-100"
+              >
+                <Mail className="h-3.5 w-3.5 text-amber-600" />
+                Connect Gmail
+              </a>
+            )}
+            <StatusPill stepStatus={stepStatus} />
+          </div>
         </header>
 
         <div className="flex-1 overflow-y-auto px-6 py-6">
@@ -290,10 +398,36 @@ export default function App() {
                 <p className="mt-2 text-sm text-stone-600">
                   Messages stream via Spring WebFlux SSE and persist in PostgreSQL
                   via Spring AI <code className="rounded bg-yellow-200/80 px-1.5 py-0.5 font-medium text-amber-900">ChatMemory</code>.
+                  Use “Connect Gmail” above to let the assistant search and read your inbox.
                 </p>
               </div>
             ) : (
               messages.map((msg) => <MessageBubble key={msg.id} message={msg} />)
+            )}
+            {toolActivity.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {toolActivity.map((tool) => (
+                  <span
+                    key={tool.id}
+                    title={tool.detail}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${
+                      tool.status === 'FAILED'
+                        ? 'border-rose-200 bg-rose-50 text-rose-700'
+                        : 'border-yellow-300 bg-yellow-50 text-stone-700'
+                    }`}
+                  >
+                    <Mail className="h-3.5 w-3.5 text-amber-600" />
+                    {friendlyToolLabel(tool.name)}
+                    {tool.status === 'RUNNING' && (
+                      <Loader2 className="h-3 w-3 animate-spin text-amber-600" />
+                    )}
+                    {tool.status === 'SUCCESS' && (
+                      <CheckCircle2 className="h-3 w-3 text-lime-600" />
+                    )}
+                    {tool.status === 'FAILED' && <XCircle className="h-3 w-3" />}
+                  </span>
+                ))}
+              </div>
             )}
             <div ref={bottomRef} />
           </div>

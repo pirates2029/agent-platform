@@ -13,6 +13,7 @@
 | Runtime | Java 21 | Virtual threads enabled (`spring.threads.virtual.enabled: true`) |
 | Framework | Spring Boot `4.2.0` (`spring-boot-starter-webflux`) | Non-blocking Netty HTTP runtime |
 | AI Integration | Spring AI `2.1.0` (`spring-ai-starter-model-google-genai`) | Google Gemini Developer API (`gemini-2.5-flash` default) |
+| MCP Client | Spring AI `2.1.0` (`spring-ai-starter-mcp-client-webflux`) | Remote Gmail MCP server (`https://gmailmcp.googleapis.com/mcp/v1`, Streamable HTTP + OAuth 2.0); see [gmail-mcp.md](gmail-mcp.md) |
 | Session Memory | `spring-ai-starter-model-session-jdbc` + `spring-ai-session-advisor` | JDBC-backed `SessionService` + `SessionAdvisors` |
 | Persistence | PostgreSQL (default) / H2 (`local` profile) | Auto-creates `AI_SESSION` and `AI_SESSION_EVENT` schemas |
 | Validation & Ops | `spring-boot-starter-validation`, `spring-boot-starter-actuator` | DTO validation + `/actuator/health`, `/actuator/info` |
@@ -67,9 +68,10 @@ flowchart TD
   - [ChatRequest.java](file:///Users/pirates11/git-code/agent-platform/backend-agent/src/main/java/com/pirates/api/dto/ChatRequest.java): Record with optional `conversationId` and `@NotBlank` `message`.
   - [AgentEvent.java](file:///Users/pirates11/git-code/agent-platform/backend-agent/src/main/java/com/pirates/api/dto/AgentEvent.java): Typed SSE payload record (`type`, `conversationId`, `content`, `metadata`, `timestamp`) with factory methods `stepStatus`, `token`, `done`, and `error`.
   - [ChatMessageDto.java](file:///Users/pirates11/git-code/agent-platform/backend-agent/src/main/java/com/pirates/api/dto/ChatMessageDto.java): Serializable `{role, content}` projection of Spring AI `Message` objects.
-- [ChatService.java](file:///Users/pirates11/git-code/agent-platform/backend-agent/src/main/java/com/pirates/service/ChatService.java): Orchestrates conversation ID resolution, SSE event stream construction, error recovery, and reactive wrappers around `SessionService`.
+- [ChatService.java](file:///Users/pirates11/git-code/agent-platform/backend-agent/src/main/java/com/pirates/service/ChatService.java): Orchestrates conversation ID resolution, SSE event stream construction (including per-turn Gmail tool resolution and `TOOL_CALL`/`TOOL_RESULT` merging via a unicast sink), error recovery, and reactive wrappers around `SessionService`.
+- **Gmail MCP** ([src/main/java/com/pirates/gmail](file:///Users/pirates11/git-code/agent-platform/backend-agent/src/main/java/com/pirates/gmail)): `GmailMcpConfig` (transport/sync-spec customizers), `GmailAuthFilter` (Bearer + 401 refresh-retry), `GmailTokenService` + `GoogleTokenClient`/`WebClientGoogleTokenClient` (token lifecycle), `GmailTokenRepository` + `StoredGmailToken` + `TokenCipher` (JDBC persistence, optional AES-GCM), `GmailOAuthController` (`/api/oauth/gmail/*`), `GmailProperties` (`app.gmail.*`), and `ToolEventEmittingCallback` (tool execution → SSE events). See [gmail-mcp.md](gmail-mcp.md).
 - [ChatMemoryConfig.java](file:///Users/pirates11/git-code/agent-platform/backend-agent/src/main/java/com/pirates/memory/ChatMemoryConfig.java): Configures the singleton `ChatClient` bean with a default system prompt and `SessionAdvisors` memory windowing (`EventFilter.lastN(maxMessages)`).
-- **Configuration** ([application.yml](file:///Users/pirates11/git-code/agent-platform/backend-agent/src/main/resources/application.yml), [application-local.yml](file:///Users/pirates11/git-code/agent-platform/backend-agent/src/main/resources/application-local.yml)):
+- **Configuration** ([application.properties](file:///Users/pirates11/git-code/agent-platform/backend-agent/src/main/resources/application.properties), [application-local.properties](file:///Users/pirates11/git-code/agent-platform/backend-agent/src/main/resources/application-local.properties)):
   - Default profile targets PostgreSQL (`POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`) with `spring.ai.session.repository.jdbc.initialize-schema: always`.
   - `local` profile switches the datasource to an in-memory H2 database in PostgreSQL compatibility mode (`jdbc:h2:mem:agentdb;MODE=PostgreSQL;DB_CLOSE_DELAY=-1`) with the H2 console enabled.
 
@@ -180,7 +182,10 @@ For each turn, `ChatService.streamChat` attaches the conversation scope using `S
 | `EventType` | Phase | `content` | `metadata` | Purpose |
 | --- | --- | --- | --- | --- |
 | `STEP_STATUS` | Phase 1 | Status label (`"Generating response..."`, `"Response complete"`, `"Generation failed"`) | `{"status": "RUNNING" \| "DONE" \| "FAILED"}` | Tracks turn lifecycle state in the UI |
+| `STEP_STATUS` | Gmail MCP | `"Gmail tools ready (N tools)"` or an `UNAVAILABLE` reason | `{"status": "READY", "tools": [...]}` or `{"status": "UNAVAILABLE"}` | Gmail MCP readiness for the turn |
 | `TOKEN` | Phase 1 | Non-empty text chunk | `{}` | Incremental LLM output token |
+| `TOOL_CALL` | Gmail MCP | Truncated JSON arguments | `{"toolName": "...", "status": "RUNNING"}` | An MCP tool invocation started (e.g. `gmail_search_threads`) |
+| `TOOL_RESULT` | Gmail MCP | Truncated tool result or error | `{"toolName": "...", "status": "SUCCESS" \| "FAILED"}` | An MCP tool invocation finished |
 | `DONE` | Phase 1 | `""` | `{}` | Signals normal end of stream |
 | `ERROR` | Phase 1 | Exception message (or `"Unexpected streaming error"`) | `{}` | Surfaces failures gracefully inside the SSE stream |
 | `PLAN_CREATED` | Reserved (Phase 2) | — | — | Declared in `AgentEvent.EventType` for future planning support |
@@ -189,6 +194,15 @@ For each turn, `ChatService.streamChat` attaches the conversation scope using `S
 ### 5. History Inspection & Deletion
 - **Read**: `ChatService.getHistory(conversationId)` calls `sessionService.getMessages(conversationId)` and transforms each Spring AI `Message` into `ChatMessageDto(message.getMessageType().getValue(), message.getText() != null ? message.getText() : "")`.
 - **Delete**: `ChatService.clearHistory(conversationId)` calls `sessionService.delete(conversationId)` and returns `Mono<Void>` (HTTP `204 No Content`).
+
+### 6. Gmail MCP Integration
+
+The `com.pirates.gmail` package connects the assistant to Google's hosted Gmail MCP server (`https://gmailmcp.googleapis.com/mcp/v1`, Streamable HTTP). Full operator guide: [gmail-mcp.md](gmail-mcp.md).
+
+- **Connection (declarative + customizers)**: `spring.ai.mcp.client.streamable-http.connections.gmail` in `application.properties`, customized by `GmailMcpConfig` — `McpClientCustomizer<WebClientStreamableHttpTransport.Builder>` installs `GmailAuthFilter` (per-request Bearer token, proactive refresh, one forced refresh + retry on 401) and disables connection-on-startup; `McpClientCustomizer<McpClient.SyncSpec>` sets 10s init / 30s request timeouts and declines form elicitations (sensitive-action confirmations fail safely until the Phase 4 approval UI). `spring.ai.mcp.client.initialized=false` defers the handshake to the first chat turn, so Gmail problems never block startup or plain chat.
+- **OAuth lifecycle**: `GmailOAuthController` (`GET /api/oauth/gmail/authorize|callback|status`, `DELETE /api/oauth/gmail/disconnect`) runs the authorization-code flow with a `state` cookie; `GmailTokenService` resolves tokens (stored DB tokens → `GMAIL_REFRESH_TOKEN` → `GMAIL_ACCESS_TOKEN`), refreshes proactively (60s skew), and persists them via `GmailTokenRepository` (`gmail_oauth_token` table, singleton row), optionally AES-GCM encrypted by `TokenCipher` (`GMAIL_TOKEN_ENCRYPTION_KEY`).
+- **Chat-stream integration**: per turn, `ChatService.resolveGmailTools` checks `GmailTokenService.isConnected()`, lists tools via the auto-configured `SyncMcpToolCallbackProvider` (triggering the lazy handshake), wraps each callback in `ToolEventEmittingCallback`, and attaches them with `.tools(...)` (Spring AI 2.x; the older `toolCallbacks(...)` overloads are deprecated-for-removal). Executions emit `TOOL_CALL`/`TOOL_RESULT` into a unicast `Sinks.Many` merged with the token stream. Any failure degrades to a `STEP_STATUS(UNAVAILABLE)` warning (message truncated to one ≤200-char line) and a plain-text answer.
+- **Configuration**: `app.gmail.*` (`GmailProperties`) — `enabled` (`GMAIL_MCP_ENABLED`, default `true`, aligned with `spring.ai.mcp.client.enabled`), `server-url`, `oauth.{client-id,client-secret,redirect-uri,success-redirect-uri,scopes}`, env token shortcuts, encryption key.
 
 ---
 
@@ -223,7 +237,7 @@ Instead of letting an exception terminate the HTTP response with an unhandled st
 - Emits a fallback `Flux.just(...)` containing `STEP_STATUS (FAILED)` and `ERROR` with the exception message, then completes the stream cleanly.
 
 ### Virtual Threads & Reactive Coexistence
-[application.yml](file:///Users/pirates11/git-code/agent-platform/backend-agent/src/main/resources/application.yml) sets `spring.threads.virtual.enabled: true` alongside WebFlux. Request handling remains reactive via Netty `Flux`/`Mono` pipelines, while `ChatService` explicitly governs thread boundaries for JDBC operations using `Schedulers.boundedElastic()`.
+[application.properties](file:///Users/pirates11/git-code/agent-platform/backend-agent/src/main/resources/application.properties) sets `spring.threads.virtual.enabled: true` alongside WebFlux. Request handling remains reactive via Netty `Flux`/`Mono` pipelines, while `ChatService` explicitly governs thread boundaries for JDBC operations using `Schedulers.boundedElastic()`.
 
 ### Reactive Verification
 Both [ChatControllerTest.java](file:///Users/pirates11/git-code/agent-platform/backend-agent/src/test/java/com/pirates/api/ChatControllerTest.java) and [ChatServiceTest.java](file:///Users/pirates11/git-code/agent-platform/backend-agent/src/test/java/com/pirates/service/ChatServiceTest.java) verify publisher emissions, ordering, error-to-event translation, and completion signals using Reactor's `StepVerifier`.
