@@ -12,10 +12,10 @@ export function StatusPill({ stepStatus }: StatusPillProps) {
 
   const styles =
     stepStatus.status === 'RUNNING'
-      ? 'border-sky-500/40 bg-sky-500/10 text-sky-300'
+      ? 'border-amber-300 bg-yellow-100 text-amber-800'
       : stepStatus.status === 'DONE'
-      ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-      : 'border-rose-500/40 bg-rose-500/10 text-rose-300';
+      ? 'border-lime-300 bg-lime-100 text-lime-800'
+      : 'border-rose-300 bg-rose-50 text-rose-700';
 
   return (
     <div
